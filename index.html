@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6d3158">
+<title>Boutique Billing</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--plum:#6d3158;--pink:#f8edf3;--ink:#241923;--muted:#766b74;--line:#eadde5}
+*{box-sizing:border-box}body{margin:0;background:#faf7f9;color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#6d3158,#9c527d);color:white;padding:20px 16px 18px}
+header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.9;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 14px}
+.tabs button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--plum);border-radius:999px;padding:10px 14px;font-weight:650}
+.tabs button.active{background:var(--plum);color:white}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:13px;box-shadow:0 3px 14px #4a18300a}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:14px 0 8px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:10px 0 5px}
+input,select{width:100%;border:1px solid #dfd1da;border-radius:10px;padding:11px;background:#fff;font:inherit;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+button.primary{background:var(--plum);color:white;border:0;border-radius:11px;padding:12px 15px;font-weight:700;width:100%;margin-top:12px}
+button.secondary{background:var(--pink);color:var(--plum);border:1px solid #ead5e1;border-radius:10px;padding:9px 12px;font-weight:650}
+button.danger{background:#fff1f1;color:#a52b2b;border:1px solid #f2d0d0;border-radius:10px;padding:8px 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item{padding:10px 0;border-bottom:1px solid #f0e8ed}.item:last-child{border:0}
+.small{font-size:12px;color:var(--muted)}.amount{font-weight:750}.total{font-size:21px;color:var(--plum);font-weight:800}
+.pill{background:var(--pink);color:var(--plum);padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.empty{color:var(--muted);text-align:center;padding:22px 8px}
+#notice{font-size:12px;color:var(--muted);line-height:1.5}
+.bill-head{text-align:center;border-bottom:1px dashed #aaa;padding-bottom:12px;margin-bottom:12px}
+.bill-head h2{font-size:20px;margin:0}.bill-table{width:100%;border-collapse:collapse;font-size:12px}
+.bill-table th,.bill-table td{border-bottom:1px solid #ddd;padding:7px 4px;text-align:left}
+.bill-table td:last-child,.bill-table th:last-child{text-align:right}
+@media print{body{background:white}.no-print,header,.tabs{display:none!important}main{padding:0;max-width:none}.panel{display:none!important}#invoice.panel.active{display:block!important}.card{border:0;box-shadow:none;padding:0}.print-only{display:block!important}}
+.print-only{display:none}
+</style>
+</head>
+<body>
+<header><h1 id="appTitle">Ladies Boutique Billing</h1><p>Simple mobile billing • GST / Non-GST</p></header>
+<main>
+<nav class="tabs no-print">
+<button class="active" data-tab="new">New Bill</button><button data-tab="history">Bill History</button><button data-tab="products">Products</button><button data-tab="settings">Shop Settings</button>
+</nav>
+<section id="new" class="panel active">
+<div class="card no-print">
+<h2>Customer Details</h2>
+<div class="grid">
+<div><label>Customer Name</label><input id="custName" placeholder="Customer name"></div>
+<div><label>Mobile Number</label><input id="custPhone" inputmode="numeric" placeholder="Mobile number"></div>
+<div><label>Bill Type</label><select id="billType"><option value="non">Non-GST</option><option value="gst">GST</option></select></div>
+<div><label>Payment Mode</label><select id="payment"><option>Cash</option><option>UPI</option><option>Card</option><option>Credit</option></select></div>
+</div>
+</div>
+<div class="card no-print">
+<h2>Add Item</h2>
+<div class="grid">
+<div class="full"><label>Product / Design</label><input id="itemName" list="productList" placeholder="Suit, kurti, saree, blouse..."><datalist id="productList"></datalist></div>
+<div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div>
+<div><label>Rate (₹)</label><input id="rate" type="number" min="0" step=".01" placeholder="0.00"></div>
+<div><label>GST Rate</label><select id="gstRate"><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="0">0%</option></select></div>
+<div><label>Discount (₹ on item)</label><input id="itemDiscount" type="number" min="0" step=".01" value="0"></div>
+</div>
+<button class="primary" id="addItem">+ Add to Bill</button>
+</div>
+<div class="card">
+<div class="row"><h2>Bill Items</h2><span class="pill" id="itemCount">0 items</span></div>
+<div id="cart"><div class="empty">Abhi koi item add nahi hua.</div></div>
+<div class="grid no-print">
+<div><label>Bill Discount (₹)</label><input id="billDiscount" type="number" min="0" step=".01" value="0"></div>
+<div><label>Extra Charges (₹)</label><input id="extra" type="number" min="0" step=".01" value="0"></div>
+</div>
+<div id="totals"></div>
+<button class="primary no-print" id="saveBill">Save Bill & View Print</button>
+<p id="notice" class="no-print">Note: GST rate product ke hisaab se select karein. Tax invoice issue karne se pehle apne accountant se GST rules aur shop registration details confirm karein.</p>
+</div>
+</section>
+<section id="invoice" class="panel">
+<div class="card">
+<div id="invoiceContent"></div>
+<div class="no-print grid"><button class="secondary" id="printBill">Print / Save PDF</button><button class="secondary" id="backNew">New Bill</button></div>
+</div>
+</section>
+<section id="history" class="panel">
+<div class="card"><h2>Saved Bills</h2><div id="historyList" class="empty">Abhi koi bill nahi hai.</div></div>
+</section>
+<section id="products" class="panel">
+<div class="card">
+<h2>Product List</h2>
+<div class="grid"><div><label>Product Name</label><input id="pName" placeholder="e.g. Cotton Kurti"></div><div><label>Default Rate (₹)</label><input id="pRate" type="number" min="0" step=".01" placeholder="e.g. 899"></div></div>
+<button class="primary" id="saveProduct">Save Product</button><div id="productRows"></div>
+</div>
+</section>
+<section id="settings" class="panel">
+<div class="card">
+<h2>Shop Details</h2>
+<label>Shop / Boutique Name</label><input id="shopName" placeholder="Your Boutique">
+<label>Address</label><input id="shopAddress" placeholder="Shop address">
+<div class="grid"><div><label>Mobile Number</label><input id="shopPhone" inputmode="numeric"></div><div><label>GSTIN (optional)</label><input id="gstin" placeholder="15-character GSTIN"></div></div>
+<label>Invoice Footer</label><input id="footer" placeholder="Thank you for shopping with us!">
+<button class="primary" id="saveSettings">Save Shop Details</button>
+</div>
+<div class="card"><h2>Backup & Important</h2><p class="small">Is first version mein bills aur products isi mobile ke browser mein save hote hain. Browser data clear ya phone change hone par data ja sakta hai. Regular backup export zaroor karein. Cloud sync abhi enabled nahi hai.</p><button class="secondary" id="exportData">Export Backup (JSON)</button><label>Restore Backup</label><input id="importFile" type="file" accept=".json,application/json"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let products=load('bt_products',[]), bills=load('bt_bills',[]), settings=load('bt_settings',{name:'Ladies Boutique',address:'',phone:'',gstin:'',footer:'Thank you for shopping with us!'}), cart=[], currentBill=null;
+const money=n=>'₹'+(Number(n)||0).toFixed(2);
+function tab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='history')renderHistory();if(id==='products')renderProducts();if(id==='settings')fillSettings()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function renderDatalist(){$('productList').innerHTML=products.map(p=>`<option value="${esc(p.name)}">`).join('')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('itemName').addEventListener('change',()=>{let p=products.find(x=>x.name.toLowerCase()===$('itemName').value.toLowerCase());if(p)$('rate').value=p.rate});
+$('addItem').onclick=()=>{let name=$('itemName').value.trim(),qty=+$('qty').value,rate=+$('rate').value,disc=+$('itemDiscount').value;if(!name||qty<=0||rate<0||!Number.isFinite(rate)){alert('Product, valid quantity aur rate bharein.');return}cart.push({name,qty,rate,discount:Math.max(0,disc),gst:+$('gstRate').value});$('itemName').value='';$('qty').value=1;$('rate').value='';$('itemDiscount').value=0;renderCart()};
+function calc(){let gstOn=$('billType').value==='gst',subtotal=0,tax=0;cart.forEach(i=>{let base=Math.max(0,i.qty*i.rate-i.discount);subtotal+=base;if(gstOn)tax+=base*i.gst/100});let bd=+$('billDiscount').value||0,extra=+$('extra').value||0;return {subtotal,tax,discount:bd,extra,total:Math.max(0,subtotal+tax-bd+extra)}}
+function renderCart(){ $('itemCount').textContent=cart.length+' items';$('cart').innerHTML=cart.length?cart.map((i,n)=>`<div class="item row"><div><b>${esc(i.name)}</b><div class="small">${i.qty} × ${money(i.rate)} • GST ${i.gst}% • Discount ${money(i.discount)}</div></div><div class="row"><b>${money(Math.max(0,i.qty*i.rate-i.discount))}</b><button class="danger" onclick="removeItem(${n})">×</button></div></div>`).join(''):'<div class="empty">Abhi koi item add nahi hua.</div>';let c=calc();$('totals').innerHTML=`<div class="item row"><span>Subtotal</span><b>${money(c.subtotal)}</b></div>${$('billType').value==='gst'?`<div class="item row"><span>GST</span><b>${money(c.tax)}</b></div>`:''}<div class="item row"><span>Bill Discount</span><b>− ${money(c.discount)}</b></div><div class="item row"><span>Extra Charges</span><b>${money(c.extra)}</b></div><div class="row" style="padding-top:12px"><span class="amount">Grand Total</span><span class="total">${money(c.total)}</span></div>`}
+window.removeItem=n=>{cart.splice(n,1);renderCart()};
+['billType','billDiscount','extra'].forEach(id=>$(id).addEventListener('input',renderCart));
+function nextNo(){return 'BT-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+String(bills.length+1).padStart(3,'0')}
+$('saveBill').onclick=()=>{if(!cart.length){alert('Pehle bill mein item add karein.');return}let c=calc();let b={id:nextNo(),date:new Date().toLocaleString('en-IN'),customer:$('custName').value.trim(),phone:$('custPhone').value.trim(),type:$('billType').value,payment:$('payment').value,items:cart.map(x=>({...x})),...c,shop:{...settings}};bills.unshift(b);save('bt_bills',bills);currentBill=b;renderInvoice(b);tab('invoice')};
+function renderInvoice(b){$('invoiceContent').innerHTML=`<div class="bill-head"><h2>${esc(b.shop.name)}</h2><div>${esc(b.shop.address)}</div><div>${b.shop.phone?'Phone: '+esc(b.shop.phone):''}</div>${b.type==='gst'?`<b>GSTIN: ${esc(b.shop.gstin||'Not entered')}</b><div><b>TAX INVOICE</b></div>`:'<b>RETAIL BILL</b>'}</div><div class="row"><span>Bill: <b>${esc(b.id)}</b></span><span>${esc(b.date)}</span></div><p>Customer: <b>${esc(b.customer||'Walk-in Customer')}</b><br>Mobile: ${esc(b.phone||'—')}<br>Payment: ${esc(b.payment)}</p><table class="bill-table"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${b.items.map(i=>`<tr><td>${esc(i.name)}<br><small>GST ${i.gst}%</small></td><td>${i.qty}</td><td>${money(i.rate)}</td><td>${money(Math.max(0,i.qty*i.rate-i.discount))}</td></tr>`).join('')}</tbody></table><div style="margin-top:12px;max-width:260px;margin-left:auto"><div class="row"><span>Subtotal</span><b>${money(b.subtotal)}</b></div>${b.type==='gst'?`<div class="row"><span>GST</span><b>${money(b.tax)}</b></div>`:''}<div class="row"><span>Discount</span><b>− ${money(b.discount)}</b></div><div class="row"><span>Extra</span><b>${money(b.extra)}</b></div><hr><div class="row"><b>Grand Total</b><b class="total">${money(b.total)}</b></div></div><p style="text-align:center;margin-top:24px">${esc(b.shop.footer)}</p>`}
+$('printBill').onclick=()=>window.print();$('backNew').onclick=()=>{cart=[];renderCart();tab('new')};
+function renderHistory(){$('historyList').innerHTML=bills.length?bills.map((b,n)=>`<div class="item row"><div><b>${esc(b.id)}</b><div class="small">${esc(b.customer||'Walk-in')} • ${esc(b.date)}</div></div><div style="text-align:right"><b>${money(b.total)}</b><br><button class="secondary" onclick="showBill(${n})">View</button></div></div>`).join(''):'<div class="empty">Abhi koi bill nahi hai.</div>'}
+window.showBill=n=>{currentBill=bills[n];renderInvoice(currentBill);tab('invoice')};
+function renderProducts(){renderDatalist();$('productRows').innerHTML=products.length?products.map((p,n)=>`<div class="item row"><span>${esc(p.name)} <b>${money(p.rate)}</b></span><button class="danger" onclick="deleteProduct(${n})">Delete</button></div>`).join(''):'<p class="empty">Product list khali hai.</p>'}
+$('saveProduct').onclick=()=>{let name=$('pName').value.trim(),rate=+$('pRate').value;if(!name||rate<0||!Number.isFinite(rate)){alert('Product aur rate bharein.');return}products.push({name,rate});save('bt_products',products);$('pName').value='';$('pRate').value='';renderProducts()};
+window.deleteProduct=n=>{products.splice(n,1);save('bt_products',products);renderProducts()};
+function fillSettings(){$('shopName').value=settings.name||'';$('shopAddress').value=settings.address||'';$('shopPhone').value=settings.phone||'';$('gstin').value=settings.gstin||'';$('footer').value=settings.footer||''}
+$('saveSettings').onclick=()=>{settings={name:$('shopName').value.trim()||'Ladies Boutique',address:$('shopAddress').value.trim(),phone:$('shopPhone').value.trim(),gstin:$('gstin').value.trim(),footer:$('footer').value.trim()};save('bt_settings',settings);$('appTitle').textContent=settings.name;alert('Shop details saved.')};
+$('exportData').onclick=()=>{let data={products,bills,settings,exportedAt:new Date().toISOString()},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boutique-billing-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.bills)||!Array.isArray(d.products))throw Error();products=d.products;bills=d.bills;settings=d.settings||settings;save('bt_products',products);save('bt_bills',bills);save('bt_settings',settings);alert('Backup restored.');renderProducts();fillSettings()}catch{alert('Backup file sahi nahi hai.')}};
+$('appTitle').textContent=settings.name||'Ladies Boutique';renderDatalist();renderCart();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

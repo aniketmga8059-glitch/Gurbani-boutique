@@ -1,0 +1,9 @@
+{
+  "name": "Ladies Boutique Billing",
+  "short_name": "Boutique Bill",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf7f9",
+  "theme_color": "#6d3158",
+  "description": "Mobile billing app for a ladies boutique"
+}
